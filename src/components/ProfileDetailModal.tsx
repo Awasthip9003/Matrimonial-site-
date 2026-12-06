@@ -12,11 +12,14 @@ import {
 } from 'lucide-react';
 import {
   Copy,
+  formatBirthDate,
+  formatBirthTime,
   translateCity,
   translateCommunity,
   translateDiet,
   translateEducation,
   translateMaritalStatus,
+  translateReligion,
   translateTongue,
 } from '../i18n/translations';
 import { Language, MatchBreakdown, Profile } from '../types/matrimony';
@@ -98,6 +101,16 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
   const displayMother =
     lang === 'mr' ? profile.motherOccupationMr : profile.motherOccupation;
   const displaySiblings = lang === 'mr' ? profile.siblingsMr : profile.siblings;
+  const displayGender = profile.gender === 'bride' ? copy.bride : copy.groom;
+  const displayReligion = translateReligion(profile.religion, lang);
+  const displayBirthDate = formatBirthDate(profile.birthDate, profile.age, lang);
+  const displayBirthTime = formatBirthTime(profile.birthTime, lang);
+  const displayBirthPlace =
+    (lang === 'mr'
+      ? profile.birthPlaceMr ?? profile.birthPlace
+      : profile.birthPlace) ||
+    displayNative ||
+    displayCity;
   const displayHobbies = lang === 'mr' ? profile.hobbiesMr : profile.hobbies;
   const displayFamilyType =
     lang === 'mr'
@@ -248,11 +261,12 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
                 {displayName}
               </h2>
               <p className="text-base text-[#3D3731] tabular-nums">
+                <span className="font-medium text-[#9F1239]">{displayGender}</span> ·{' '}
                 {profile.age} {copy.yearsShort} · {profile.heightLabel} ({profile.heightCm} cm) ·{' '}
                 {displayCity}
               </p>
               <p className="text-sm text-[#575049]">
-                {lang === 'mr' ? profile.religionMr : profile.religion} · {displayTongue} ·{' '}
+                {displayReligion} · {displayTongue} ·{' '}
                 {displayCommunity} · {displayMarital}
               </p>
             </div>
@@ -358,11 +372,29 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
               </dl>
             </section>
 
-            {/* Horoscope & Lifestyle */}
+            {/* Birth Details, Horoscope & Lifestyle */}
             <section className="pt-4 border-t border-[#ECE7DF] space-y-3">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-[#7A7168]">
-                {copy.horoscopeSection}
+                {copy.birthDetailsSection}
               </h3>
+              <dl className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm pb-2 border-b border-[#EFECE6]">
+                <div>
+                  <dt className="text-xs text-[#7A7168]">{copy.birthDateLabel}</dt>
+                  <dd className="text-[#1E1B18] font-medium tabular-nums">
+                    {displayBirthDate}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-[#7A7168]">{copy.birthTimeLabel}</dt>
+                  <dd className="text-[#1E1B18] font-medium tabular-nums">
+                    {displayBirthTime}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-[#7A7168]">{copy.birthPlaceLabel}</dt>
+                  <dd className="text-[#1E1B18] font-medium">{displayBirthPlace}</dd>
+                </div>
+              </dl>
               <dl className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
                 <div>
                   <dt className="text-xs text-[#7A7168]">{copy.rashiLabel}</dt>
@@ -450,7 +482,7 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
         {/* Biodata Footer Credit */}
         <div className="border-t border-[#E7E2DA] bg-white px-6 sm:px-8 py-3 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#575049]">
           <span className="font-medium text-[#1E1B18]">
-            Developed by अवस्थी प्रदिप
+            Developed by Awasthi Pradeep
           </span>
           <a
             href="https://awasthip9003.github.io/Matrimonial-site-/"

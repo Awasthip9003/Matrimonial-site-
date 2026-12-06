@@ -74,6 +74,15 @@ export const CreateProfileModal: React.FC<CreateProfileModalProps> = ({
   const [name, setName] = useState(existingProfile?.name ?? defaultName);
   const [gender, setGender] = useState<Gender>(existingProfile?.gender ?? 'groom');
   const [age, setAge] = useState<number>(existingProfile?.age ?? 27);
+  const [birthDate, setBirthDate] = useState<string>(
+    existingProfile?.birthDate ?? '1999-05-15'
+  );
+  const [birthTime, setBirthTime] = useState<string>(
+    existingProfile?.birthTime ?? '08:30'
+  );
+  const [birthPlace, setBirthPlace] = useState<string>(
+    existingProfile?.birthPlace ?? ''
+  );
   const [heightCm, setHeightCm] = useState<number>(existingProfile?.heightCm ?? 175);
   const [city, setCity] = useState<string>(existingProfile?.city ?? 'Pune');
   const [district, setDistrict] = useState<string>(existingProfile?.district ?? '');
@@ -210,6 +219,10 @@ export const CreateProfileModal: React.FC<CreateProfileModalProps> = ({
       nameMr: cleanName,
       gender,
       age,
+      birthDate: birthDate.trim() || undefined,
+      birthTime: birthTime.trim() || undefined,
+      birthPlace: birthPlace.trim() || cleanNativeEn || cleanCity,
+      birthPlaceMr: birthPlace.trim() || cleanNativeMr || translateCity(cleanCity, 'mr'),
       heightCm: matchedHeight.cm,
       heightLabel: matchedHeight.label,
       city: cleanCity,
@@ -789,11 +802,62 @@ export const CreateProfileModal: React.FC<CreateProfileModalProps> = ({
             </div>
           </section>
 
-          {/* Family, Horoscope & Expectations */}
+          {/* Family, Birth & Horoscope */}
           <section className="bg-white border border-[#E7E2DA] rounded-xl p-5 space-y-4">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-[#7A7168]">
-              {copy.familySection} · {copy.horoscopeSection}
+              {copy.familySection} · {copy.birthDetailsSection}
             </h3>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pb-2 border-b border-[#EFECE6]">
+              <div className="space-y-1">
+                <label htmlFor="cp-birth-date" className="block text-xs font-semibold text-[#3D3731]">
+                  {copy.birthDateLabel}
+                </label>
+                <input
+                  id="cp-birth-date"
+                  type="date"
+                  value={birthDate}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setBirthDate(val);
+                    const y = Number(val.split('-')[0]);
+                    if (y > 1950 && y < new Date().getFullYear() - 17) {
+                      const computedAge = new Date().getFullYear() - y;
+                      if (computedAge >= 18 && computedAge <= 65) {
+                        setAge(computedAge);
+                      }
+                    }
+                  }}
+                  className="w-full px-3 py-2 text-sm bg-[#FAF8F5] border border-[#DED7CC] rounded-lg tabular-nums text-[#1E1B18] focus:outline-none focus:border-[#9F1239]"
+                />
+              </div>
+              <div className="space-y-1">
+                <label htmlFor="cp-birth-time" className="block text-xs font-semibold text-[#3D3731]">
+                  {copy.birthTimeLabel}
+                </label>
+                <input
+                  id="cp-birth-time"
+                  type="time"
+                  value={birthTime}
+                  onChange={(e) => setBirthTime(e.target.value)}
+                  className="w-full px-3 py-2 text-sm bg-[#FAF8F5] border border-[#DED7CC] rounded-lg tabular-nums text-[#1E1B18] focus:outline-none focus:border-[#9F1239]"
+                />
+              </div>
+              <div className="space-y-1">
+                <label htmlFor="cp-birth-place" className="block text-xs font-semibold text-[#3D3731]">
+                  {copy.birthPlaceLabel}
+                </label>
+                <input
+                  id="cp-birth-place"
+                  type="text"
+                  maxLength={80}
+                  value={birthPlace}
+                  onChange={(e) => setBirthPlace(e.target.value)}
+                  placeholder={copy.birthPlacePlaceholder}
+                  className="w-full px-3 py-2 text-sm bg-[#FAF8F5] border border-[#DED7CC] rounded-lg text-[#1E1B18] focus:outline-none focus:border-[#9F1239]"
+                />
+              </div>
+            </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">

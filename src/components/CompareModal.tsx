@@ -2,6 +2,7 @@ import React from 'react';
 import { Check, Send, X } from 'lucide-react';
 import {
   Copy,
+  formatBirthDate,
   translateCity,
   translateCommunity,
   translateDiet,
@@ -42,8 +43,18 @@ export const CompareModal: React.FC<CompareModalProps> = ({
       tabular: true,
     },
     {
+      label: copy.genderLabel,
+      render: ({ profile }) =>
+        profile.gender === 'bride' ? copy.bride : copy.groom,
+    },
+    {
       label: copy.ageRange,
       render: ({ profile }) => `${profile.age} ${copy.yearsShort}`,
+      tabular: true,
+    },
+    {
+      label: copy.birthDateLabel,
+      render: ({ profile }) => formatBirthDate(profile.birthDate, profile.age, lang),
       tabular: true,
     },
     {

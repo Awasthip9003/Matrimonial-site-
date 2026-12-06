@@ -1,6 +1,8 @@
 import { jsPDF } from 'jspdf';
 import {
   COPY,
+  formatBirthDate,
+  formatBirthTime,
   translateCity,
   translateCommunity,
   translateDiet,
@@ -216,6 +218,14 @@ export async function downloadProfileBiodataPdf(
   const displayHobbies = (
     lang === 'mr' ? profile.hobbiesMr : profile.hobbies
   ).join(', ');
+  const displayBirthDate = formatBirthDate(profile.birthDate, profile.age, lang);
+  const displayBirthTime = formatBirthTime(profile.birthTime, lang);
+  const displayBirthPlace =
+    (lang === 'mr'
+      ? profile.birthPlaceMr ?? profile.birthPlace
+      : profile.birthPlace) ||
+    displayNative ||
+    displayCity;
 
   // Portrait Box (Right side of top summary)
   const photoX = 892;
@@ -425,17 +435,24 @@ export async function downloadProfileBiodataPdf(
   );
   y += 18;
 
-  // 3. Horoscope & Lifestyle
-  y = drawSectionHeader(ctx, copy.horoscopeSection, leftX, y, contentW);
-  y = drawPairRow(copy.rashiLabel, displayRashi, copy.nakshatraLabel, displayNakshatra, y);
-  y = drawPairRow(copy.manglikLabel, displayManglik, copy.hobbiesLabel, displayHobbies, y);
-  y += 18;
+  // 3. Birth & Horoscope Details
+  y = drawSectionHeader(ctx, copy.birthDetailsSection, leftX, y, contentW);
+  y = drawPairRow(copy.birthDateLabel, displayBirthDate, copy.birthTimeLabel, displayBirthTime, y);
+  y = drawPairRow(copy.birthPlaceLabel, displayBirthPlace, copy.rashiLabel, displayRashi, y);
+  y = drawPairRow(
+    copy.nakshatraLabel,
+    displayNakshatra,
+    `${copy.manglikLabel} · ${copy.hobbiesLabel}`,
+    `${displayManglik} · ${displayHobbies}`,
+    y
+  );
+  y += 14;
 
   // 4. Partner Expectations
   y = drawSectionHeader(ctx, copy.partnerExpectationSection, leftX, y, contentW);
   ctx.fillStyle = '#3D3731';
   ctx.font = `400 20px ${SANS_FONT}`;
-  const expLines = wrapTextLines(ctx, displayExpectation, contentW, 5);
+  const expLines = wrapTextLines(ctx, displayExpectation, contentW, 4);
   for (const line of expLines) {
     if (y > A4_HEIGHT_PX - 135) break;
     ctx.fillText(line, leftX, y);
@@ -452,7 +469,7 @@ export async function downloadProfileBiodataPdf(
 
   ctx.fillStyle = '#1E1B18';
   ctx.font = `600 17px ${SANS_FONT}`;
-  ctx.fillText('Developed by अवस्थी प्रदिप', leftX, A4_HEIGHT_PX - 82);
+  ctx.fillText('Developed by Awasthi Pradeep', leftX, A4_HEIGHT_PX - 82);
 
   ctx.fillStyle = '#9F1239';
   ctx.font = `500 15px ${SANS_FONT}`;

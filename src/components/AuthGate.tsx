@@ -67,6 +67,9 @@ interface StoredLocalMember {
   village?: string;
   profession: string;
   age: number;
+  birthDate?: string;
+  birthTime?: string;
+  birthPlace?: string;
   ownGender: Gender;
   lookingFor: 'all' | Gender;
   degree: string;
@@ -132,6 +135,10 @@ function appendCustomProfile(member: StoredLocalMember): void {
       nameMr: member.name,
       gender: member.ownGender,
       age: member.age,
+      birthDate: member.birthDate || undefined,
+      birthTime: member.birthTime || undefined,
+      birthPlace: member.birthPlace || nativeEn || member.city,
+      birthPlaceMr: member.birthPlace || nativeMr || translateCity(member.city, 'mr'),
       heightCm: matchedHeight.cm,
       heightLabel: matchedHeight.label,
       city: member.city,
@@ -237,6 +244,9 @@ export const AuthGate: React.FC<AuthGateProps> = ({
   const [localTaluka, setLocalTaluka] = useState('');
   const [localVillage, setLocalVillage] = useState('');
   const [localAge, setLocalAge] = useState(27);
+  const [localBirthDate, setLocalBirthDate] = useState('1999-05-15');
+  const [localBirthTime, setLocalBirthTime] = useState('08:30');
+  const [localBirthPlace, setLocalBirthPlace] = useState('');
   const [localHeightCm, setLocalHeightCm] = useState(175);
   const [localReligion, setLocalReligion] = useState<Religion>('Hindu');
   const [localCommunity, setLocalCommunity] = useState('Maratha');
@@ -376,6 +386,9 @@ export const AuthGate: React.FC<AuthGateProps> = ({
       village: localVillage || undefined,
       profession: localProfession.trim() || 'Working Professional',
       age: localAge,
+      birthDate: localBirthDate.trim() || undefined,
+      birthTime: localBirthTime.trim() || undefined,
+      birthPlace: localBirthPlace.trim() || undefined,
       ownGender: localOwnGender,
       lookingFor: localLookingFor,
       degree: localDegree.trim() || 'Graduate',
@@ -1189,6 +1202,66 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                               value={localIncomeLakh}
                               onChange={(e) => setLocalIncomeLakh(Number(e.target.value))}
                               className="w-full px-2.5 py-2 text-xs bg-[#FAF8F5] border border-[#DED7CC] rounded-lg tabular-nums text-[#1E1B18]"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                          <div className="space-y-1">
+                            <label
+                              htmlFor="local-birth-date"
+                              className="block text-xs font-semibold text-[#3D3731]"
+                            >
+                              {copy.birthDateLabel}
+                            </label>
+                            <input
+                              id="local-birth-date"
+                              type="date"
+                              value={localBirthDate}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setLocalBirthDate(val);
+                                const y = Number(val.split('-')[0]);
+                                if (y > 1950 && y < new Date().getFullYear() - 17) {
+                                  const computedAge = new Date().getFullYear() - y;
+                                  if (computedAge >= 18 && computedAge <= 65) {
+                                    setLocalAge(computedAge);
+                                  }
+                                }
+                              }}
+                              className="w-full px-2.5 py-2 text-xs bg-[#FAF8F5] border border-[#DED7CC] rounded-lg tabular-nums text-[#1E1B18] focus:outline-none focus:border-[#9F1239]"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label
+                              htmlFor="local-birth-time"
+                              className="block text-xs font-semibold text-[#3D3731]"
+                            >
+                              {copy.birthTimeLabel}
+                            </label>
+                            <input
+                              id="local-birth-time"
+                              type="time"
+                              value={localBirthTime}
+                              onChange={(e) => setLocalBirthTime(e.target.value)}
+                              className="w-full px-2.5 py-2 text-xs bg-[#FAF8F5] border border-[#DED7CC] rounded-lg tabular-nums text-[#1E1B18] focus:outline-none focus:border-[#9F1239]"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label
+                              htmlFor="local-birth-place"
+                              className="block text-xs font-semibold text-[#3D3731]"
+                            >
+                              {copy.birthPlaceLabel}
+                            </label>
+                            <input
+                              id="local-birth-place"
+                              type="text"
+                              maxLength={80}
+                              value={localBirthPlace}
+                              onChange={(e) => setLocalBirthPlace(e.target.value)}
+                              placeholder={copy.birthPlacePlaceholder}
+                              className="w-full px-2.5 py-2 text-xs bg-[#FAF8F5] border border-[#DED7CC] rounded-lg text-[#1E1B18] focus:outline-none focus:border-[#9F1239]"
                             />
                           </div>
                         </div>

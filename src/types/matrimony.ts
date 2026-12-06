@@ -50,6 +50,10 @@ export interface Profile {
   nameMr: string;
   gender: Gender;
   age: number;
+  birthDate?: string;
+  birthTime?: string;
+  birthPlace?: string;
+  birthPlaceMr?: string;
   heightCm: number;
   heightLabel: string;
   city: string;

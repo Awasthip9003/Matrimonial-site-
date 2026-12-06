@@ -50,6 +50,7 @@ export const ProfileCard: React.FC<ProfileCardProps> = ({
   const [imgError, setImgError] = useState(false);
 
   const displayName = lang === 'mr' ? profile.nameMr : profile.name;
+  const displayGender = profile.gender === 'bride' ? copy.bride : copy.groom;
   const displayCity = translateCity(profile.city, lang);
   const displayProfession = lang === 'mr' ? profile.professionMr : profile.profession;
   const displayCommunity = translateCommunity(profile.community, lang);
@@ -128,10 +129,10 @@ export const ProfileCard: React.FC<ProfileCardProps> = ({
       {/* Card Body: strictly unboxed metadata, identical field order */}
       <div className="p-5 flex-1 flex flex-col justify-between gap-4">
         <div className="space-y-2">
-          {/* Line 1: Code + Match % */}
+          {/* Line 1: Code + Gender + Match % */}
           <div className="flex items-center justify-between gap-2 text-xs">
             <span className="tabular-nums font-medium text-[#7A7168]">
-              {profile.code}
+              {profile.code} · <span className="text-[#575049]">{displayGender}</span>
             </span>
             <span className="font-semibold text-[#9F1239] tabular-nums whitespace-nowrap shrink-0">
               {match.score}% {copy.matchLabel}

@@ -897,7 +897,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <span className="font-display text-sm font-semibold text-[#1E1B18] mr-2">
               {copy.brand}
             </span>
-            © 2026 · Developed by अवस्थी प्रदिप ·{' '}
+            © 2026 · Developed by Awasthi Pradeep ·{' '}
             <a
               href="https://awasthip9003.github.io/Matrimonial-site-/"
               target="_blank"

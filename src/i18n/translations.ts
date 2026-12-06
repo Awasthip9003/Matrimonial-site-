@@ -288,6 +288,12 @@ export interface Copy {
   customVillagePlaceholder: string;
   otherCasteOption: string;
   customCastePlaceholder: string;
+  genderLabel: string;
+  birthDetailsSection: string;
+  birthDateLabel: string;
+  birthTimeLabel: string;
+  birthPlaceLabel: string;
+  birthPlacePlaceholder: string;
 }
 
 export const COPY: Record<Language, Copy> = {
@@ -599,6 +605,12 @@ export const COPY: Record<Language, Copy> = {
     customVillagePlaceholder: 'तुमच्या गावाचे नाव लिहा...',
     otherCasteOption: 'इतर जात (नाव टाइप करा)',
     customCastePlaceholder: 'तुमची जात / समाज लिहा...',
+    genderLabel: 'लिंग / प्रोफाइल',
+    birthDetailsSection: 'जन्म व पत्रिका तपशील',
+    birthDateLabel: 'जन्म तारीख',
+    birthTimeLabel: 'जन्म वेळ',
+    birthPlaceLabel: 'जन्म गाव / ठिकाण',
+    birthPlacePlaceholder: 'उदा. पुणे, महाराष्ट्र',
   },
   en: {
     brand: 'Saptapadi',
@@ -908,6 +920,12 @@ export const COPY: Record<Language, Copy> = {
     customVillagePlaceholder: 'Enter your village name...',
     otherCasteOption: 'Other Caste (Type Name)',
     customCastePlaceholder: 'Enter your caste / community...',
+    genderLabel: 'Gender',
+    birthDetailsSection: 'Birth & Horoscope Details',
+    birthDateLabel: 'Date of Birth',
+    birthTimeLabel: 'Birth Time',
+    birthPlaceLabel: 'Birth Place',
+    birthPlacePlaceholder: 'e.g. Pune, Maharashtra',
   },
 };
 
@@ -988,4 +1006,58 @@ export function translateDiet(value: string, lang: Language): string {
     'Non-Vegetarian': 'मांसाहारी',
   };
   return map[value] ?? value;
+}
+
+export function formatBirthDate(
+  birthDate: string | undefined,
+  age: number,
+  lang: Language
+): string {
+  const clean = (birthDate ?? '').trim();
+  if (!clean) {
+    const approxYear = new Date().getFullYear() - age;
+    return lang === 'mr' ? `${approxYear} (वय ${age} वर्षे)` : `${approxYear} (Age ${age})`;
+  }
+  const isoMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(clean);
+  if (isoMatch) {
+    const year = Number(isoMatch[1]);
+    const month = Number(isoMatch[2]) - 1;
+    const day = Number(isoMatch[3]);
+    const dateObj = new Date(year, month, day);
+    if (!Number.isNaN(dateObj.getTime())) {
+      return dateObj.toLocaleDateString(lang === 'mr' ? 'mr-IN' : 'en-IN', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      });
+    }
+  }
+  return clean;
+}
+
+export function formatBirthTime(
+  birthTime: string | undefined,
+  lang: Language
+): string {
+  const clean = (birthTime ?? '').trim();
+  if (!clean) {
+    return lang === 'mr' ? 'नोंदवलेली नाही' : 'Not specified';
+  }
+  const match24 = /^(\d{1,2}):(\d{2})$/.exec(clean);
+  if (match24) {
+    const h = Number(match24[1]);
+    const m = match24[2];
+    if (h >= 0 && h <= 23) {
+      if (lang === 'mr') {
+        const period =
+          h < 6 ? 'मध्यरात्र / पहाट' : h < 12 ? 'सकाळी' : h < 16 ? 'दुपारी' : h < 20 ? 'संध्याकाळी' : 'रात्री';
+        const h12 = h % 12 === 0 ? 12 : h % 12;
+        return `${period} ${String(h12).padStart(2, '0')}:${m}`;
+      }
+      const ampm = h >= 12 ? 'PM' : 'AM';
+      const h12 = h % 12 === 0 ? 12 : h % 12;
+      return `${String(h12).padStart(2, '0')}:${m} ${ampm}`;
+    }
+  }
+  return clean;
 }
