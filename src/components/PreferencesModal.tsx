@@ -340,7 +340,7 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
                 )
               </span>
             </p>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2 max-h-44 overflow-y-auto pr-1">
               {ALL_COMMUNITIES.map((community) => {
                 const active = draft.preferredCommunities.includes(community);
                 return (

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   Bookmark,
   Check,
+  FileDown,
   Lock,
   Minus,
   Scale,
@@ -19,6 +20,7 @@ import {
   translateTongue,
 } from '../i18n/translations';
 import { Language, MatchBreakdown, Profile } from '../types/matrimony';
+import { downloadProfileBiodataPdf } from '../utils/biodataPdf';
 
 interface ProfileDetailModalProps {
   profile: Profile;
@@ -29,6 +31,8 @@ interface ProfileDetailModalProps {
   isInterestSent: boolean;
   isPhotoRequested: boolean;
   isCompared: boolean;
+  isOwnProfile?: boolean;
+  onBiodataDownloaded?: () => void;
   onClose: () => void;
   onToggleShortlist: (profileId: string) => void;
   onSendInterest: (profile: Profile, note?: string) => void;
@@ -45,6 +49,8 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
   isInterestSent,
   isPhotoRequested,
   isCompared,
+  isOwnProfile = false,
+  onBiodataDownloaded,
   onClose,
   onToggleShortlist,
   onSendInterest,
@@ -53,10 +59,31 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
 }) => {
   const [note, setNote] = useState('');
   const [imgError, setImgError] = useState(false);
+  const [pdfDownloading, setPdfDownloading] = useState(false);
+
+  const handleDownloadBiodata = async () => {
+    setPdfDownloading(true);
+    try {
+      await downloadProfileBiodataPdf(profile, lang, {
+        includeProtectedPhoto: isOwnProfile,
+      });
+      onBiodataDownloaded?.();
+    } finally {
+      setPdfDownloading(false);
+    }
+  };
 
   const displayName = lang === 'mr' ? profile.nameMr : profile.name;
   const displayCity = translateCity(profile.city, lang);
-  const displayNative = lang === 'mr' ? profile.nativePlaceMr : profile.nativePlace;
+  const structuredMhPlace = [
+    lang === 'mr' ? profile.villageMr ?? profile.village : profile.village,
+    lang === 'mr' ? profile.talukaMr ?? profile.taluka : profile.taluka,
+    lang === 'mr' ? profile.districtMr ?? profile.district : profile.district,
+  ]
+    .filter(Boolean)
+    .join(', ');
+  const displayNative =
+    structuredMhPlace || (lang === 'mr' ? profile.nativePlaceMr : profile.nativePlace);
   const displayProfession = lang === 'mr' ? profile.professionMr : profile.profession;
   const displayCommunity = translateCommunity(profile.community, lang);
   const displayTongue = translateTongue(profile.motherTongue, lang);
@@ -142,7 +169,7 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
           {/* Left Column: Portrait + Compatibility Breakdown */}
           <div className="md:col-span-5 space-y-6">
             <div className="aspect-[3/4] w-full rounded-xl overflow-hidden bg-[#F3EFE8] border border-[#E7E2DA]">
-              {profile.photoUrl && !imgError ? (
+              {profile.photoUrl && !profile.photoProtected && !imgError ? (
                 <img
                   src={profile.photoUrl}
                   alt={displayName}
@@ -248,7 +275,7 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
               <button
                 type="button"
                 onClick={() => onToggleCompare(profile.id)}
-                className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-lg border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   isCompared
                     ? 'bg-[#1E1B18] border-[#1E1B18] text-white'
                     : 'bg-white border-[#DED7CC] text-[#1E1B18] hover:border-[#1E1B18]'
@@ -256,6 +283,18 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
               >
                 <Scale className="w-4 h-4" />
                 <span>{isCompared ? copy.comparing : copy.compare}</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={pdfDownloading}
+                onClick={() => void handleDownloadBiodata()}
+                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg border bg-white border-[#FECDD3] text-[#9F1239] hover:border-[#9F1239] transition-colors cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60"
+              >
+                <FileDown className="w-4 h-4" />
+                <span>
+                  {pdfDownloading ? copy.downloadingPdfBtn : copy.downloadBiodataPdfBtn}
+                </span>
               </button>
             </div>
 
@@ -406,6 +445,21 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
               )}
             </div>
           </div>
+        </div>
+
+        {/* Biodata Footer Credit */}
+        <div className="border-t border-[#E7E2DA] bg-white px-6 sm:px-8 py-3 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#575049]">
+          <span className="font-medium text-[#1E1B18]">
+            Developed by अवस्थी प्रदिप
+          </span>
+          <a
+            href="https://awasthip9003.github.io/Matrimonial-site-/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[#9F1239] hover:underline break-all"
+          >
+            https://awasthip9003.github.io/Matrimonial-site-/
+          </a>
         </div>
       </div>
     </div>

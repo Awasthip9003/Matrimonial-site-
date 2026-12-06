@@ -221,6 +221,23 @@ export function searchAndFilterProfiles(
     if (p.age < filters.ageMin || p.age > filters.ageMax) return false;
     if (p.heightCm < filters.heightMinCm || p.heightCm > filters.heightMaxCm) return false;
     if (filters.cities.length > 0 && !filters.cities.includes(p.city)) return false;
+    if (filters.district && filters.district.trim()) {
+      const fd = filters.district.trim().toLowerCase();
+      const pd = (p.district || '').toLowerCase();
+      const pc = p.city.toLowerCase();
+      const isMumbaiMatch = fd.startsWith('mumbai') && pc === 'mumbai';
+      if (pd !== fd && pc !== fd && !isMumbaiMatch) return false;
+    }
+    if (filters.taluka && filters.taluka.trim()) {
+      const ft = filters.taluka.trim().toLowerCase();
+      const pt = (p.taluka || '').toLowerCase();
+      if (pt !== ft) return false;
+    }
+    if (filters.village && filters.village.trim()) {
+      const fv = filters.village.trim().toLowerCase();
+      const pv = (p.village || p.nativePlace || '').toLowerCase();
+      if (!pv.includes(fv)) return false;
+    }
     if (filters.religions.length > 0 && !filters.religions.includes(p.religion))
       return false;
     if (filters.communities.length > 0 && !filters.communities.includes(p.community))
@@ -257,6 +274,12 @@ export function searchAndFilterProfiles(
         p.code,
         p.city,
         p.cityMr,
+        p.district ?? '',
+        p.districtMr ?? '',
+        p.taluka ?? '',
+        p.talukaMr ?? '',
+        p.village ?? '',
+        p.villageMr ?? '',
         p.religion,
         p.religionMr,
         p.profession,

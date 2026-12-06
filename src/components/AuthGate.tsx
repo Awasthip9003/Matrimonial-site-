@@ -1,23 +1,52 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { signInWithPopup, type User as FirebaseUser } from 'firebase/auth';
 import {
   ArrowLeft,
+  Camera,
   Eye,
   EyeOff,
   Lock,
   ShieldCheck,
   Sparkles,
+  Trash2,
+  Upload,
   UserCheck,
 } from 'lucide-react';
 import { auth, googleProvider } from '../firebase';
-import { Copy, translateCity } from '../i18n/translations';
+import {
+  Copy,
+  translateCity,
+  translateCommunity,
+  translateReligion,
+  translateTongue,
+} from '../i18n/translations';
 import {
   createUserBundleInDb,
   DbUserBundle,
   fetchUserBundle,
 } from '../services/firestoreService';
-import { Gender, Language, PartnerPreferences, Profile } from '../types/matrimony';
-import { ALL_CITIES, DEFAULT_PREFERENCES } from '../utils/matchmaking';
+import {
+  Gender,
+  Language,
+  PartnerPreferences,
+  Profile,
+  Religion,
+} from '../types/matrimony';
+import { compressProfilePhoto } from '../utils/imageUpload';
+import {
+  translateDistrict,
+  translateTaluka,
+  translateVillage,
+} from '../data/maharashtraLocations';
+import { getCastesForReligion } from '../data/religionsAndCastes';
+import { MaharashtraLocationSelector } from './MaharashtraLocationSelector';
+import {
+  ALL_CITIES,
+  ALL_RELIGIONS,
+  ALL_TONGUES,
+  DEFAULT_PREFERENCES,
+  HEIGHT_OPTIONS,
+} from '../utils/matchmaking';
 
 export interface AuthUser {
   uid: string;
@@ -33,11 +62,23 @@ interface StoredLocalMember {
   email: string;
   password: string;
   city: string;
+  district?: string;
+  taluka?: string;
+  village?: string;
   profession: string;
   age: number;
   ownGender: Gender;
   lookingFor: 'all' | Gender;
   degree: string;
+  heightCm: number;
+  religion: Religion;
+  community: string;
+  motherTongue: string;
+  annualIncomeLakh: number;
+  bio: string;
+  partnerExpectation: string;
+  photoUrl?: string;
+  showPhotoPublicly: boolean;
 }
 
 const LOCAL_MEMBERS_KEY = 'saptapadi_local_members_v1';
@@ -65,6 +106,25 @@ function appendCustomProfile(member: StoredLocalMember): void {
     const raw = localStorage.getItem(LOCAL_CUSTOM_PROFILES_KEY);
     const existing = raw ? (JSON.parse(raw) as Profile[]) : [];
     const filtered = existing.filter((p) => p.id !== member.uid);
+    const matchedHeight =
+      HEIGHT_OPTIONS.find((h) => h.cm === member.heightCm) ??
+      HEIGHT_OPTIONS[Math.floor(HEIGHT_OPTIONS.length / 2)];
+    const cleanBio =
+      member.bio.trim() ||
+      `${member.city} — ${member.profession || 'Working Professional'}`;
+    const cleanExp =
+      member.partnerExpectation.trim() ||
+      'Educated, warm, and family-oriented life partner.';
+
+    const dist = member.district || '';
+    const tal = member.taluka || '';
+    const vil = member.village || '';
+    const distMr = translateDistrict(dist, 'mr');
+    const talMr = translateTaluka(dist, tal, 'mr');
+    const vilMr = translateVillage(dist, tal, vil, 'mr');
+    const nativeEn = [vil, tal, dist].filter(Boolean).join(', ') || member.city;
+    const nativeMr = [vilMr, talMr, distMr].filter(Boolean).join(', ') || translateCity(member.city, 'mr');
+
     const newProfile: Profile = {
       id: member.uid,
       code: `SP-${Math.floor(1400 + Math.random() * 500)}`,
@@ -72,19 +132,25 @@ function appendCustomProfile(member: StoredLocalMember): void {
       nameMr: member.name,
       gender: member.ownGender,
       age: member.age,
-      heightCm: member.ownGender === 'bride' ? 162 : 176,
-      heightLabel: member.ownGender === 'bride' ? `5'4"` : `5'9"`,
+      heightCm: matchedHeight.cm,
+      heightLabel: matchedHeight.label,
       city: member.city,
-      cityMr: member.city,
+      cityMr: translateCity(member.city, 'mr'),
+      district: dist || undefined,
+      districtMr: distMr || undefined,
+      taluka: tal || undefined,
+      talukaMr: talMr || undefined,
+      village: vil || undefined,
+      villageMr: vilMr || undefined,
       state: 'Maharashtra',
-      nativePlace: member.city,
-      nativePlaceMr: member.city,
-      religion: 'Hindu',
-      religionMr: 'हिंदू',
-      community: 'Maratha',
-      communityMr: 'मराठा',
-      motherTongue: 'Marathi',
-      motherTongueMr: 'मराठी',
+      nativePlace: nativeEn,
+      nativePlaceMr: nativeMr,
+      religion: member.religion,
+      religionMr: translateReligion(member.religion, 'mr'),
+      community: member.community,
+      communityMr: translateCommunity(member.community, 'mr'),
+      motherTongue: member.motherTongue,
+      motherTongueMr: translateTongue(member.motherTongue, 'mr'),
       maritalStatus: 'Never Married',
       diet: 'Vegetarian',
       educationCategory: 'Engineering & Tech',
@@ -94,14 +160,15 @@ function appendCustomProfile(member: StoredLocalMember): void {
       profession: member.profession || 'Working Professional',
       professionMr: member.profession || 'व्यावसायिक',
       company: 'Private Sector',
-      annualIncomeLakh: 18,
-      incomeLabel: '₹18 LPA',
-      incomeLabelMr: '₹१८ लाख वार्षिक',
+      annualIncomeLakh: member.annualIncomeLakh || 18,
+      incomeLabel: `₹${member.annualIncomeLakh || 18} LPA`,
+      incomeLabelMr: `₹${member.annualIncomeLakh || 18} लाख वार्षिक`,
       verified: true,
-      photoProtected: true,
+      photoUrl: member.photoUrl,
+      photoProtected: member.photoUrl ? !member.showPhotoPublicly : true,
       familyType: 'Nuclear',
-      fatherOccupation: 'Business',
-      fatherOccupationMr: 'व्यवसाय',
+      fatherOccupation: 'Business / Service',
+      fatherOccupationMr: 'व्यवसाय / नोकरी',
       motherOccupation: 'Homemaker',
       motherOccupationMr: 'गृहिणी',
       siblings: '1 Sibling',
@@ -115,10 +182,10 @@ function appendCustomProfile(member: StoredLocalMember): void {
       },
       hobbies: ['Reading', 'Travel', 'Music'],
       hobbiesMr: ['वाचन', 'प्रवास', 'संगीत'],
-      bio: `Registered member from ${member.city} working as ${member.profession || 'a professional'}. Looking for a compatible, respectful partner.`,
-      bioMr: `${member.city} येथील नोंदणीकृत सदस्य (${member.profession || 'व्यावसायिक'}). समजूतदार व सुसंस्कृत जोडीदाराच्या शोधात.`,
-      partnerExpectation: 'Educated, warm, and family-oriented life partner.',
-      partnerExpectationMr: 'सुशिक्षित, मनमिळाऊ व कुटुंबवत्सल जोडीदाराची अपेक्षा.',
+      bio: cleanBio,
+      bioMr: cleanBio,
+      partnerExpectation: cleanExp,
+      partnerExpectationMr: cleanExp,
       createdDaysAgo: 0,
     };
     localStorage.setItem(
@@ -158,13 +225,28 @@ export const AuthGate: React.FC<AuthGateProps> = ({
   const [userSubTab, setUserSubTab] = useState<'register' | 'login'>('register');
 
   // Local registration / login state (works offline & on GitHub Pages)
+  const localPhotoInputRef = useRef<HTMLInputElement>(null);
+  const [localPhotoUrl, setLocalPhotoUrl] = useState('');
+  const [localShowPhotoPublicly, setLocalShowPhotoPublicly] = useState(true);
+  const [localPhotoUploading, setLocalPhotoUploading] = useState(false);
   const [localName, setLocalName] = useState('');
   const [localEmail, setLocalEmail] = useState('');
   const [localPassword, setLocalPassword] = useState('');
   const [localCity, setLocalCity] = useState('Pune');
+  const [localDistrict, setLocalDistrict] = useState('');
+  const [localTaluka, setLocalTaluka] = useState('');
+  const [localVillage, setLocalVillage] = useState('');
   const [localAge, setLocalAge] = useState(27);
+  const [localHeightCm, setLocalHeightCm] = useState(175);
+  const [localReligion, setLocalReligion] = useState<Religion>('Hindu');
+  const [localCommunity, setLocalCommunity] = useState('Maratha');
+  const [localCustomCommunity, setLocalCustomCommunity] = useState('');
+  const [localMotherTongue, setLocalMotherTongue] = useState('Marathi');
+  const [localIncomeLakh, setLocalIncomeLakh] = useState(18);
   const [localDegree, setLocalDegree] = useState('B.E. / MBA');
   const [localProfession, setLocalProfession] = useState('');
+  const [localBio, setLocalBio] = useState('');
+  const [localPartnerExp, setLocalPartnerExp] = useState('');
   const [localOwnGender, setLocalOwnGender] = useState<Gender>('groom');
   const [localLookingFor, setLocalLookingFor] = useState<'all' | Gender>('bride');
 
@@ -229,6 +311,32 @@ export const AuthGate: React.FC<AuthGateProps> = ({
     };
   }, [mode]);
 
+  const handleLocalPhotoSelected = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setErrorMsg('');
+    setLocalPhotoUploading(true);
+    try {
+      const result = await compressProfilePhoto(file);
+      setLocalPhotoUrl(result.dataUrl);
+      setLocalShowPhotoPublicly(true);
+    } catch (err) {
+      const code = err instanceof Error ? err.message : '';
+      if (code === 'FILE_TOO_LARGE') {
+        setErrorMsg(copy.photoUploadErrorSize);
+      } else {
+        setErrorMsg(copy.photoUploadErrorType);
+      }
+    } finally {
+      setLocalPhotoUploading(false);
+      if (localPhotoInputRef.current) {
+        localPhotoInputRef.current.value = '';
+      }
+    }
+  };
+
   const handleLocalRegister = (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
@@ -262,12 +370,27 @@ export const AuthGate: React.FC<AuthGateProps> = ({
       name: cleanName,
       email: cleanEmail,
       password: localPassword,
-      city: localCity,
+      city: localCity || localDistrict || 'Pune',
+      district: localDistrict || undefined,
+      taluka: localTaluka || undefined,
+      village: localVillage || undefined,
       profession: localProfession.trim() || 'Working Professional',
       age: localAge,
       ownGender: localOwnGender,
       lookingFor: localLookingFor,
       degree: localDegree.trim() || 'Graduate',
+      heightCm: localHeightCm,
+      religion: localReligion,
+      community:
+        (localCommunity === '__OTHER__'
+          ? localCustomCommunity.trim()
+          : localCommunity) || 'Other',
+      motherTongue: localMotherTongue,
+      annualIncomeLakh: localIncomeLakh,
+      bio: localBio,
+      partnerExpectation: localPartnerExp,
+      photoUrl: localPhotoUrl || undefined,
+      showPhotoPublicly: localShowPhotoPublicly,
     };
 
     saveLocalMembers([member, ...existing.filter((m) => m.email !== cleanEmail)]);
@@ -715,6 +838,73 @@ export const AuthGate: React.FC<AuthGateProps> = ({
 
                     {userSubTab === 'register' ? (
                       <form onSubmit={handleLocalRegister} className="space-y-3.5">
+                        {/* Profile Photo Upload Picker */}
+                        <div className="flex items-center gap-4 p-3 bg-[#FAF8F5] border border-[#E7E2DA] rounded-xl">
+                          <div className="w-16 h-20 rounded-lg overflow-hidden bg-[#EFE9DF] border border-[#DED7CC] shrink-0 flex items-center justify-center">
+                            {localPhotoUrl ? (
+                              <img
+                                src={localPhotoUrl}
+                                alt={localName || copy.photoUploadLabel}
+                                className="w-full h-full object-cover object-top"
+                              />
+                            ) : (
+                              <Camera className="w-5 h-5 text-[#9F1239]/70" />
+                            )}
+                          </div>
+                          <div className="flex-1 min-w-0 space-y-1.5">
+                            <p className="text-xs font-semibold text-[#1E1B18]">
+                              {copy.photoUploadLabel}
+                            </p>
+                            <input
+                              ref={localPhotoInputRef}
+                              type="file"
+                              accept="image/*"
+                              onChange={(e) => void handleLocalPhotoSelected(e)}
+                              className="hidden"
+                            />
+                            <div className="flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                disabled={localPhotoUploading}
+                                onClick={() => localPhotoInputRef.current?.click()}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#9F1239] bg-white border border-[#FECDD3] hover:border-[#9F1239] rounded-md cursor-pointer"
+                              >
+                                <Upload className="w-3.5 h-3.5" />
+                                <span>
+                                  {localPhotoUploading
+                                    ? copy.authSubmitting
+                                    : localPhotoUrl
+                                      ? copy.photoUploadChangeBtn
+                                      : copy.photoUploadSelectBtn}
+                                </span>
+                              </button>
+                              {localPhotoUrl && (
+                                <button
+                                  type="button"
+                                  onClick={() => setLocalPhotoUrl('')}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs text-[#575049] hover:text-[#9F1239] cursor-pointer"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                  <span>{copy.photoUploadRemoveBtn}</span>
+                                </button>
+                              )}
+                            </div>
+                            {localPhotoUrl && (
+                              <label className="inline-flex items-center gap-1.5 text-[11px] text-[#575049] cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={localShowPhotoPublicly}
+                                  onChange={(e) =>
+                                    setLocalShowPhotoPublicly(e.target.checked)
+                                  }
+                                  className="rounded border-[#CFC7BB] text-[#9F1239]"
+                                />
+                                <span>{copy.photoPublicToggleLabel}</span>
+                              </label>
+                            )}
+                          </div>
+                        </div>
+
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div className="space-y-1">
                             <label
@@ -752,7 +942,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                           <div className="space-y-1">
                             <label
                               htmlFor="local-gender"
@@ -764,7 +954,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                               id="local-gender"
                               value={localOwnGender}
                               onChange={(e) => setLocalOwnGender(e.target.value as Gender)}
-                              className="w-full px-2.5 py-2 text-sm bg-[#FAF8F5] border border-[#DED7CC] rounded-lg text-[#1E1B18] focus:outline-none focus:border-[#9F1239]"
+                              className="w-full px-2 py-2 text-xs bg-[#FAF8F5] border border-[#DED7CC] rounded-lg text-[#1E1B18] focus:outline-none focus:border-[#9F1239]"
                             >
                               <option value="groom">{copy.groom}</option>
                               <option value="bride">{copy.bride}</option>
@@ -784,7 +974,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                               onChange={(e) =>
                                 setLocalLookingFor(e.target.value as 'all' | Gender)
                               }
-                              className="w-full px-2.5 py-2 text-sm bg-[#FAF8F5] border border-[#DED7CC] rounded-lg text-[#1E1B18] focus:outline-none focus:border-[#9F1239]"
+                              className="w-full px-2 py-2 text-xs bg-[#FAF8F5] border border-[#DED7CC] rounded-lg text-[#1E1B18] focus:outline-none focus:border-[#9F1239]"
                             >
                               <option value="bride">{copy.bride}</option>
                               <option value="groom">{copy.groom}</option>
@@ -792,7 +982,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                             </select>
                           </div>
 
-                          <div className="space-y-1 col-span-2 sm:col-span-1">
+                          <div className="space-y-1">
                             <label
                               htmlFor="local-age"
                               className="block text-xs font-semibold text-[#3D3731]"
@@ -806,12 +996,148 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                               max={55}
                               value={localAge}
                               onChange={(e) => setLocalAge(Number(e.target.value))}
-                              className="w-full px-2.5 py-2 text-sm bg-[#FAF8F5] border border-[#DED7CC] rounded-lg text-[#1E1B18] tabular-nums focus:outline-none focus:border-[#9F1239]"
+                              className="w-full px-2 py-2 text-xs bg-[#FAF8F5] border border-[#DED7CC] rounded-lg text-[#1E1B18] tabular-nums focus:outline-none focus:border-[#9F1239]"
                             />
+                          </div>
+
+                          <div className="space-y-1">
+                            <label
+                              htmlFor="local-height"
+                              className="block text-xs font-semibold text-[#3D3731]"
+                            >
+                              {copy.heightCmLabel}
+                            </label>
+                            <select
+                              id="local-height"
+                              value={localHeightCm}
+                              onChange={(e) => setLocalHeightCm(Number(e.target.value))}
+                              className="w-full px-2 py-2 text-xs bg-[#FAF8F5] border border-[#DED7CC] rounded-lg tabular-nums text-[#1E1B18]"
+                            >
+                              {HEIGHT_OPTIONS.map((h) => (
+                                <option key={h.cm} value={h.cm}>
+                                  {h.label}
+                                </option>
+                              ))}
+                            </select>
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                          <div className="space-y-1">
+                            <label
+                              htmlFor="local-religion"
+                              className="block text-xs font-semibold text-[#3D3731]"
+                            >
+                              {copy.religionLabel}
+                            </label>
+                            <select
+                              id="local-religion"
+                              value={localReligion}
+                              onChange={(e) => {
+                                const nextRel = e.target.value as Religion;
+                                setLocalReligion(nextRel);
+                                const nextCastes = getCastesForReligion(nextRel);
+                                if (
+                                  localCommunity !== '__OTHER__' &&
+                                  !nextCastes.includes(localCommunity)
+                                ) {
+                                  setLocalCommunity(nextCastes[0] ?? '__OTHER__');
+                                }
+                              }}
+                              className="w-full px-2 py-2 text-xs bg-[#FAF8F5] border border-[#DED7CC] rounded-lg text-[#1E1B18]"
+                            >
+                              {ALL_RELIGIONS.map((r) => (
+                                <option key={r} value={r}>
+                                  {translateReligion(r, lang)}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <div className="space-y-1">
+                            <label
+                              htmlFor="local-community"
+                              className="block text-xs font-semibold text-[#3D3731]"
+                            >
+                              {copy.communityLabel}
+                            </label>
+                            <select
+                              id="local-community"
+                              value={localCommunity}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setLocalCommunity(val);
+                                if (val !== '__OTHER__') {
+                                  setLocalCustomCommunity('');
+                                }
+                              }}
+                              className="w-full px-2 py-2 text-xs bg-[#FAF8F5] border border-[#DED7CC] rounded-lg text-[#1E1B18]"
+                            >
+                              {getCastesForReligion(localReligion).map((c) => (
+                                <option key={c} value={c}>
+                                  {translateCommunity(c, lang)}
+                                </option>
+                              ))}
+                              <option value="__OTHER__">{copy.otherCasteOption}</option>
+                            </select>
+                            {localCommunity === '__OTHER__' && (
+                              <input
+                                id="local-community-custom"
+                                type="text"
+                                required
+                                maxLength={64}
+                                value={localCustomCommunity}
+                                onChange={(e) => setLocalCustomCommunity(e.target.value)}
+                                placeholder={copy.customCastePlaceholder}
+                                className="mt-1.5 w-full px-2 py-1.5 text-xs bg-white border border-[#DED7CC] rounded-lg text-[#1E1B18] focus:outline-none focus:border-[#9F1239]"
+                              />
+                            )}
+                          </div>
+                          <div className="space-y-1 col-span-2 sm:col-span-1">
+                            <label
+                              htmlFor="local-tongue"
+                              className="block text-xs font-semibold text-[#3D3731]"
+                            >
+                              {copy.motherTongueLabel}
+                            </label>
+                            <select
+                              id="local-tongue"
+                              value={localMotherTongue}
+                              onChange={(e) => setLocalMotherTongue(e.target.value)}
+                              className="w-full px-2 py-2 text-xs bg-[#FAF8F5] border border-[#DED7CC] rounded-lg text-[#1E1B18]"
+                            >
+                              {ALL_TONGUES.map((t) => (
+                                <option key={t} value={t}>
+                                  {translateTongue(t, lang)}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        </div>
+
+                        <div className="p-3 bg-[#FAF8F5] border border-[#E7E2DA] rounded-xl space-y-2">
+                          <p className="text-xs font-semibold text-[#9F1239]">
+                            {copy.mhLocationSection}
+                          </p>
+                          <MaharashtraLocationSelector
+                            lang={lang}
+                            copy={copy}
+                            district={localDistrict}
+                            taluka={localTaluka}
+                            village={localVillage}
+                            required
+                            idPrefix="reg-mh"
+                            onChange={({ district: nextD, taluka: nextT, village: nextV }) => {
+                              setLocalDistrict(nextD);
+                              setLocalTaluka(nextT);
+                              setLocalVillage(nextV);
+                              if (nextD && ALL_CITIES.includes(nextD)) {
+                                setLocalCity(nextD);
+                              }
+                            }}
+                          />
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                           <div className="space-y-1">
                             <label
                               htmlFor="local-city"
@@ -823,7 +1149,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                               id="local-city"
                               value={localCity}
                               onChange={(e) => setLocalCity(e.target.value)}
-                              className="w-full px-3 py-2 text-sm bg-[#FAF8F5] border border-[#DED7CC] rounded-lg text-[#1E1B18] focus:outline-none focus:border-[#9F1239]"
+                              className="w-full px-2.5 py-2 text-xs bg-[#FAF8F5] border border-[#DED7CC] rounded-lg text-[#1E1B18] focus:outline-none focus:border-[#9F1239]"
                             >
                               {ALL_CITIES.map((c) => (
                                 <option key={c} value={c}>
@@ -845,7 +1171,24 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                               value={localProfession}
                               onChange={(e) => setLocalProfession(e.target.value)}
                               placeholder={copy.authProfessionPlaceholder}
-                              className="w-full px-3 py-2 text-sm bg-[#FAF8F5] border border-[#DED7CC] rounded-lg text-[#1E1B18] focus:outline-none focus:border-[#9F1239]"
+                              className="w-full px-2.5 py-2 text-xs bg-[#FAF8F5] border border-[#DED7CC] rounded-lg text-[#1E1B18] focus:outline-none focus:border-[#9F1239]"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label
+                              htmlFor="local-income"
+                              className="block text-xs font-semibold text-[#3D3731]"
+                            >
+                              {copy.annualIncomeLakhLabel}
+                            </label>
+                            <input
+                              id="local-income"
+                              type="number"
+                              min={1}
+                              max={250}
+                              value={localIncomeLakh}
+                              onChange={(e) => setLocalIncomeLakh(Number(e.target.value))}
+                              className="w-full px-2.5 py-2 text-xs bg-[#FAF8F5] border border-[#DED7CC] rounded-lg tabular-nums text-[#1E1B18]"
                             />
                           </div>
                         </div>
@@ -882,6 +1225,41 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                               onChange={(e) => setLocalPassword(e.target.value)}
                               placeholder="••••••"
                               className="w-full px-3 py-2 text-sm bg-[#FAF8F5] border border-[#DED7CC] rounded-lg text-[#1E1B18] focus:outline-none focus:border-[#9F1239]"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          <div className="space-y-1">
+                            <label
+                              htmlFor="local-bio"
+                              className="block text-xs font-semibold text-[#3D3731]"
+                            >
+                              {copy.bioLabel}
+                            </label>
+                            <textarea
+                              id="local-bio"
+                              rows={2}
+                              value={localBio}
+                              onChange={(e) => setLocalBio(e.target.value)}
+                              placeholder={copy.bioPlaceholder}
+                              className="w-full px-2.5 py-1.5 text-xs bg-[#FAF8F5] border border-[#DED7CC] rounded-lg text-[#1E1B18] focus:outline-none focus:border-[#9F1239]"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label
+                              htmlFor="local-exp"
+                              className="block text-xs font-semibold text-[#3D3731]"
+                            >
+                              {copy.partnerExpectationSection}
+                            </label>
+                            <textarea
+                              id="local-exp"
+                              rows={2}
+                              value={localPartnerExp}
+                              onChange={(e) => setLocalPartnerExp(e.target.value)}
+                              placeholder={copy.partnerExpPlaceholder}
+                              className="w-full px-2.5 py-1.5 text-xs bg-[#FAF8F5] border border-[#DED7CC] rounded-lg text-[#1E1B18] focus:outline-none focus:border-[#9F1239]"
                             />
                           </div>
                         </div>

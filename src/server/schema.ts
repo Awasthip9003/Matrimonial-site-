@@ -1,3 +1,7 @@
+import {
+  ALL_CASTE_NAMES,
+  RELIGION_OPTIONS,
+} from '../data/religionsAndCastes.ts';
 import type {
   DietType,
   EducationCategory,
@@ -11,12 +15,9 @@ import type {
 } from '../types/matrimony.ts';
 
 export const ALLOWED_GENDERS: ReadonlyArray<Gender> = ['bride', 'groom'];
-export const ALLOWED_RELIGIONS: ReadonlyArray<Religion> = [
-  'Hindu',
-  'Jain',
-  'Buddhist',
-  'Sikh',
-];
+export const ALLOWED_RELIGIONS: ReadonlyArray<Religion> = RELIGION_OPTIONS.map(
+  (r) => r.en
+);
 export const ALLOWED_CITIES: ReadonlyArray<string> = [
   'Pune',
   'Mumbai',
@@ -27,17 +28,7 @@ export const ALLOWED_CITIES: ReadonlyArray<string> = [
   'Hyderabad',
   'Delhi NCR',
 ];
-export const ALLOWED_COMMUNITIES: ReadonlyArray<string> = [
-  'Maratha',
-  'Brahmin',
-  'CKP',
-  'Kunbi',
-  'Mali',
-  'Lingayat',
-  'Jain',
-  'Navayana',
-  'Khatri',
-];
+export const ALLOWED_COMMUNITIES: ReadonlyArray<string> = [...ALL_CASTE_NAMES];
 export const ALLOWED_TONGUES: ReadonlyArray<string> = [
   'Marathi',
   'Hindi',
@@ -100,7 +91,8 @@ export const MATRIMONY_BACKEND_SCHEMA = {
         height_cm: 'SMALLINT NOT NULL CHECK (height_cm BETWEEN 120 AND 230)',
         city: 'VARCHAR(64) NOT NULL',
         state: 'VARCHAR(64) NOT NULL',
-        religion: "ENUM('Hindu', 'Jain', 'Buddhist', 'Sikh') NOT NULL",
+        religion:
+          "ENUM('Hindu', 'Muslim', 'Buddhist', 'Jain', 'Christian', 'Sikh', 'Parsi', 'Jewish', 'Other') NOT NULL",
         community: 'VARCHAR(64) NOT NULL',
         mother_tongue: 'VARCHAR(32) NOT NULL',
         education_category: 'VARCHAR(64) NOT NULL',
@@ -164,6 +156,9 @@ export const DEFAULT_SERVER_FILTERS: FilterState = {
   heightMinCm: 152,
   heightMaxCm: 190,
   cities: [],
+  district: '',
+  taluka: '',
+  village: '',
   religions: [],
   communities: [],
   motherTongues: [],
@@ -256,6 +251,13 @@ export function validateSearchFilters(raw: unknown): FilterState {
     ? (sortByRaw as SortOption)
     : 'best_match';
 
+  const district =
+    typeof input.district === 'string' ? input.district.slice(0, 80).trim() : '';
+  const taluka =
+    typeof input.taluka === 'string' ? input.taluka.slice(0, 80).trim() : '';
+  const village =
+    typeof input.village === 'string' ? input.village.slice(0, 80).trim() : '';
+
   return {
     lookingFor,
     searchQuery,
@@ -264,6 +266,9 @@ export function validateSearchFilters(raw: unknown): FilterState {
     heightMinCm,
     heightMaxCm,
     cities: filterAllowlist(input.cities, ALLOWED_CITIES),
+    district,
+    taluka,
+    village,
     religions: filterAllowlist(input.religions, ALLOWED_RELIGIONS),
     communities: filterAllowlist(input.communities, ALLOWED_COMMUNITIES),
     motherTongues: filterAllowlist(input.motherTongues, ALLOWED_TONGUES),

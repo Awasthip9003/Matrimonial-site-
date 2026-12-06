@@ -2,7 +2,16 @@ export type Language = 'mr' | 'en';
 
 export type Gender = 'bride' | 'groom';
 
-export type Religion = 'Hindu' | 'Jain' | 'Buddhist' | 'Sikh';
+export type Religion =
+  | 'Hindu'
+  | 'Muslim'
+  | 'Buddhist'
+  | 'Jain'
+  | 'Christian'
+  | 'Sikh'
+  | 'Parsi'
+  | 'Jewish'
+  | 'Other';
 
 export type MaritalStatus = 'Never Married' | 'Divorced' | 'Widowed';
 
@@ -45,6 +54,12 @@ export interface Profile {
   heightLabel: string;
   city: string;
   cityMr: string;
+  district?: string;
+  districtMr?: string;
+  taluka?: string;
+  talukaMr?: string;
+  village?: string;
+  villageMr?: string;
   state: string;
   nativePlace: string;
   nativePlaceMr: string;
@@ -97,6 +112,9 @@ export interface FilterState {
   heightMinCm: number;
   heightMaxCm: number;
   cities: string[];
+  district?: string;
+  taluka?: string;
+  village?: string;
   religions: Religion[];
   communities: string[];
   motherTongues: string[];

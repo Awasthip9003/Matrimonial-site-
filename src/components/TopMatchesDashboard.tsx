@@ -104,7 +104,7 @@ export const TopMatchesDashboard: React.FC<TopMatchesDashboardProps> = ({
                     </div>
                   )}
                   <div className="w-full h-full bg-[#EFE9DF] rounded-t-xl overflow-hidden">
-                    {profile.photoUrl && !failedImages[profile.id] ? (
+                    {profile.photoUrl && !profile.photoProtected && !failedImages[profile.id] ? (
                       <img
                         src={profile.photoUrl}
                         alt={name}

@@ -7,6 +7,7 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
+  UserPlus,
 } from 'lucide-react';
 import {
   Copy,
@@ -24,13 +25,14 @@ import {
 } from '../types/matrimony';
 import {
   ALL_CITIES,
-  ALL_COMMUNITIES,
   ALL_RELIGIONS,
   ALL_TONGUES,
   DEFAULT_FILTERS,
 } from '../utils/matchmaking';
 import { PROFILES } from '../data/profiles';
 import { PROFILE_PHOTOS } from '../data/profilePhotos';
+import { getCastesForReligion } from '../data/religionsAndCastes';
+import { MaharashtraLocationSelector } from './MaharashtraLocationSelector';
 import { VerifiedBadge } from './VerifiedBadge';
 import landingHeroImg from '../assets/images/landing_hero_ceremony_1796470033104.jpg';
 import landingFamilyImg from '../assets/images/landing_family_meeting_1796470032198.jpg';
@@ -40,8 +42,11 @@ import landingCoupleTwoImg from '../assets/images/landing_story_couple_two_17964
 interface LandingPageProps {
   lang: Language;
   copy: Copy;
+  customProfiles?: Profile[];
+  hasOwnProfile?: boolean;
   onChangeLang: (lang: Language) => void;
   onOpenAuth: (mode: 'user' | 'admin') => void;
+  onOpenCreateProfile: () => void;
   onExploreProfiles: (initialFilters?: Partial<FilterState>, openProfile?: Profile) => void;
 }
 
@@ -81,20 +86,27 @@ const EditorialImage: React.FC<ImageWithFallbackProps> = ({ src, alt, className 
 export const LandingPage: React.FC<LandingPageProps> = ({
   lang,
   copy,
+  customProfiles = [],
+  hasOwnProfile = false,
   onChangeLang,
   onOpenAuth,
+  onOpenCreateProfile,
   onExploreProfiles,
 }) => {
   const [lookingFor, setLookingFor] = useState<'all' | Gender>('bride');
   const [ageMin, setAgeMin] = useState<number>(22);
   const [ageMax, setAgeMax] = useState<number>(32);
   const [religion, setReligion] = useState<'' | Religion>('');
+  const [community, setCommunity] = useState<string>('');
   const [motherTongue, setMotherTongue] = useState<string>('');
-  const [city, setCity] = useState<string>('');
+  const [district, setDistrict] = useState<string>('');
+  const [taluka, setTaluka] = useState<string>('');
+  const [village, setVillage] = useState<string>('');
 
-  const featuredProfiles = PROFILES.slice(0, 4).map((p) => ({
+  const featuredProfiles = [...customProfiles, ...PROFILES].slice(0, 4).map((p) => ({
     ...p,
-    photoUrl: PROFILE_PHOTOS[p.id] ?? p.photoUrl,
+    photoUrl: p.photoUrl ?? PROFILE_PHOTOS[p.id],
+    photoProtected: PROFILE_PHOTOS[p.id] ? false : p.photoProtected,
   }));
 
   const ages = Array.from({ length: 20 }, (_, i) => 21 + i);
@@ -107,8 +119,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       ageMin,
       ageMax,
       religions: religion ? [religion] : [],
+      communities: community ? [community] : [],
       motherTongues: motherTongue ? [motherTongue] : [],
-      cities: city ? [city] : [],
+      district,
+      taluka,
+      village,
     });
   };
 
@@ -170,7 +185,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       {/* Utility Strip below header */}
       <div className="border-b border-[#EFECE6] bg-white">
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-4 text-xs">
+          <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-xs">
+            <button
+              type="button"
+              onClick={onOpenCreateProfile}
+              className="inline-flex items-center gap-1.5 font-semibold text-[#9F1239] hover:underline underline-offset-2 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <UserPlus className="w-3.5 h-3.5" />
+              <span>{hasOwnProfile ? copy.editMyProfileBtn : copy.createProfileBtn}</span>
+            </button>
+            <span aria-hidden="true" className="text-[#CFC7BB]">
+              ·
+            </span>
             <button
               type="button"
               onClick={() => onOpenAuth('user')}
@@ -315,78 +341,108 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     </div>
                   </div>
 
-                  <div className="space-y-1">
-                    <label
-                      htmlFor="hero-religion"
-                      className="block text-xs font-medium text-[#575049]"
-                    >
-                      {copy.religionLabel}
-                    </label>
-                    <select
-                      id="hero-religion"
-                      value={religion}
-                      onChange={(e) => setReligion(e.target.value as '' | Religion)}
-                      className="w-full px-3 py-2.5 text-sm bg-white border border-[#DED7CC] rounded-lg text-[#1E1B18] focus:outline-none focus:border-[#9F1239] cursor-pointer"
-                    >
-                      <option value="">{copy.anyOption}</option>
-                      {ALL_RELIGIONS.map((r) => (
-                        <option key={r} value={r}>
-                          {translateReligion(r, lang)}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:col-span-2">
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="hero-religion"
+                        className="block text-xs font-medium text-[#575049]"
+                      >
+                        {copy.religionLabel}
+                      </label>
+                      <select
+                        id="hero-religion"
+                        value={religion}
+                        onChange={(e) => {
+                          const nextRel = e.target.value as '' | Religion;
+                          setReligion(nextRel);
+                          if (
+                            community &&
+                            nextRel &&
+                            !getCastesForReligion(nextRel).includes(community)
+                          ) {
+                            setCommunity('');
+                          }
+                        }}
+                        className="w-full px-3 py-2.5 text-sm bg-white border border-[#DED7CC] rounded-lg text-[#1E1B18] focus:outline-none focus:border-[#9F1239] cursor-pointer"
+                      >
+                        <option value="">{copy.anyOption}</option>
+                        {ALL_RELIGIONS.map((r) => (
+                          <option key={r} value={r}>
+                            {translateReligion(r, lang)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
 
-                  <div className="space-y-1">
-                    <label
-                      htmlFor="hero-tongue"
-                      className="block text-xs font-medium text-[#575049]"
-                    >
-                      {copy.motherTongueLabel}
-                    </label>
-                    <select
-                      id="hero-tongue"
-                      value={motherTongue}
-                      onChange={(e) => setMotherTongue(e.target.value)}
-                      className="w-full px-3 py-2.5 text-sm bg-white border border-[#DED7CC] rounded-lg text-[#1E1B18] focus:outline-none focus:border-[#9F1239] cursor-pointer"
-                    >
-                      <option value="">{copy.anyOption}</option>
-                      {ALL_TONGUES.map((t) => (
-                        <option key={t} value={t}>
-                          {translateTongue(t, lang)}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="hero-community"
+                        className="block text-xs font-medium text-[#575049]"
+                      >
+                        {copy.communityLabel}
+                      </label>
+                      <select
+                        id="hero-community"
+                        value={community}
+                        onChange={(e) => setCommunity(e.target.value)}
+                        className="w-full px-3 py-2.5 text-sm bg-white border border-[#DED7CC] rounded-lg text-[#1E1B18] focus:outline-none focus:border-[#9F1239] cursor-pointer"
+                      >
+                        <option value="">{copy.anyOption}</option>
+                        {getCastesForReligion(religion || undefined).map((c) => (
+                          <option key={c} value={c}>
+                            {translateCommunity(c, lang)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="hero-tongue"
+                        className="block text-xs font-medium text-[#575049]"
+                      >
+                        {copy.motherTongueLabel}
+                      </label>
+                      <select
+                        id="hero-tongue"
+                        value={motherTongue}
+                        onChange={(e) => setMotherTongue(e.target.value)}
+                        className="w-full px-3 py-2.5 text-sm bg-white border border-[#DED7CC] rounded-lg text-[#1E1B18] focus:outline-none focus:border-[#9F1239] cursor-pointer"
+                      >
+                        <option value="">{copy.anyOption}</option>
+                        {ALL_TONGUES.map((t) => (
+                          <option key={t} value={t}>
+                            {translateTongue(t, lang)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 pt-1">
-                  <div className="sm:col-span-5">
-                    <select
-                      aria-label={copy.cityLabel}
-                      value={city}
-                      onChange={(e) => setCity(e.target.value)}
-                      className="w-full px-3 py-3 text-sm bg-white border border-[#DED7CC] rounded-lg text-[#1E1B18] focus:outline-none focus:border-[#9F1239] cursor-pointer"
-                    >
-                      <option value="">
-                        {copy.cityLabel}: {copy.anyOption}
-                      </option>
-                      {ALL_CITIES.map((c) => (
-                        <option key={c} value={c}>
-                          {translateCity(c, lang)}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="sm:col-span-7">
-                    <button
-                      type="submit"
-                      className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-[#9F1239] hover:bg-[#881337] rounded-lg transition-colors whitespace-nowrap cursor-pointer"
-                    >
-                      <Search className="w-4 h-4 shrink-0" />
-                      <span>{copy.quickSearchCta}</span>
-                    </button>
-                  </div>
+                <div className="pt-2 border-t border-[#E7E2DA] space-y-2.5">
+                  <MaharashtraLocationSelector
+                    lang={lang}
+                    copy={copy}
+                    district={district}
+                    taluka={taluka}
+                    village={village}
+                    allowAny
+                    layout="row"
+                    idPrefix="hero-mh"
+                    onChange={({ district: nextD, taluka: nextT, village: nextV }) => {
+                      setDistrict(nextD);
+                      setTaluka(nextT);
+                      setVillage(nextV);
+                    }}
+                  />
+                  <button
+                    type="submit"
+                    className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-[#9F1239] hover:bg-[#881337] rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    <Search className="w-4 h-4 shrink-0" />
+                    <span>{copy.quickSearchCta}</span>
+                  </button>
                 </div>
               </form>
             </div>
@@ -450,14 +506,24 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 {copy.featuredSubtitle}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => onExploreProfiles()}
-              className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#9F1239] bg-white border border-[#FECDD3] hover:border-[#9F1239] rounded-lg transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto cursor-pointer"
-            >
-              <span>{copy.exploreAllProfiles}</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
+            <div className="flex flex-wrap items-center gap-3 self-start sm:self-auto">
+              <button
+                type="button"
+                onClick={onOpenCreateProfile}
+                className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-[#9F1239] hover:bg-[#881337] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <UserPlus className="w-3.5 h-3.5" />
+                <span>{hasOwnProfile ? copy.editMyProfileBtn : copy.createProfileBtn}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onExploreProfiles()}
+                className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#9F1239] bg-white border border-[#FECDD3] hover:border-[#9F1239] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <span>{copy.exploreAllProfiles}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -485,15 +551,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                         />
                       </div>
                     )}
-                    {profile.photoUrl ? (
+                    {profile.photoUrl && !profile.photoProtected ? (
                       <EditorialImage
                         src={profile.photoUrl}
                         alt={displayName}
                         className="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center bg-[#EFE9DF] text-[#7A7168] text-xs">
-                        {displayName}
+                      <div className="w-full h-full flex flex-col items-center justify-center bg-[#EFE9DF] text-[#7A7168] text-xs p-4 text-center gap-1.5">
+                        <Lock className="w-4 h-4 text-[#9F1239]" />
+                        <span>{displayName}</span>
                       </div>
                     )}
                   </div>
@@ -742,7 +809,23 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 {copy.directoryByCommunity}
               </h3>
               <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
-                {ALL_COMMUNITIES.map((comm) => (
+                {[
+                  'Maratha',
+                  'Rajput',
+                  'Brahmin',
+                  'Kunbi',
+                  'Mali',
+                  'Lingayat',
+                  'CKP',
+                  'Dhangar',
+                  'Sunni',
+                  'Shaikh',
+                  'Digambar',
+                  'Shwetambar',
+                  'Navayana',
+                  'Roman Catholic',
+                  'Khatri',
+                ].map((comm) => (
                   <button
                     key={comm}
                     type="button"
@@ -814,7 +897,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <span className="font-display text-sm font-semibold text-[#1E1B18] mr-2">
               {copy.brand}
             </span>
-            © 2026 · Developed by Awasthi Pradeep
+            © 2026 · Developed by अवस्थी प्रदिप ·{' '}
+            <a
+              href="https://awasthip9003.github.io/Matrimonial-site-/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[#9F1239] hover:underline"
+            >
+              awasthip9003.github.io/Matrimonial-site-/
+            </a>
           </p>
           <div className="flex items-center gap-6">
             <button

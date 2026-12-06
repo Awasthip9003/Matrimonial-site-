@@ -33,6 +33,8 @@ import {
   ALL_TONGUES,
   HEIGHT_OPTIONS,
 } from '../utils/matchmaking';
+import { MaharashtraLocationSelector } from './MaharashtraLocationSelector';
+import { getCastesForReligions } from '../data/religionsAndCastes';
 
 interface FilterSidebarProps {
   copy: Copy;
@@ -175,9 +177,31 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
         </div>
       </div>
 
-      {/* 2. Location */}
-      <div className="space-y-2 pt-2 border-t border-[#ECE7DF]">
-        <p className="text-xs font-semibold text-[#575049]">{copy.cityLabel}</p>
+      {/* 2. Maharashtra District -> Taluka -> Village & City */}
+      <div className="space-y-3 pt-2 border-t border-[#ECE7DF]">
+        <p className="text-xs font-semibold text-[#9F1239]">
+          {copy.mhLocationSection}
+        </p>
+        <MaharashtraLocationSelector
+          lang={lang}
+          copy={copy}
+          district={filters.district ?? ''}
+          taluka={filters.taluka ?? ''}
+          village={filters.village ?? ''}
+          allowAny
+          layout="stack"
+          idPrefix="filter-mh"
+          onChange={({ district, taluka, village }) =>
+            onChange({
+              ...filters,
+              district,
+              taluka,
+              village,
+            })
+          }
+        />
+
+        <p className="text-xs font-semibold text-[#575049] pt-1">{copy.cityLabel}</p>
         <div className="grid grid-cols-2 gap-x-2 gap-y-1.5">
           {ALL_CITIES.map((city) => {
             const checked = filters.cities.includes(city);
@@ -402,11 +426,14 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
         </div>
       </div>
 
-      {/* Community */}
+      {/* Caste / Community */}
       <div className="space-y-2 pt-2 border-t border-[#ECE7DF]">
         <p className="text-xs font-semibold text-[#575049]">{copy.communityLabel}</p>
-        <div className="grid grid-cols-2 gap-x-2 gap-y-1.5">
-          {ALL_COMMUNITIES.map((community) => {
+        <div className="grid grid-cols-2 gap-x-2 gap-y-1.5 max-h-56 overflow-y-auto pr-1">
+          {(filters.religions.length > 0
+            ? getCastesForReligions(filters.religions)
+            : ALL_COMMUNITIES
+          ).map((community) => {
             const checked = filters.communities.includes(community);
             return (
               <label

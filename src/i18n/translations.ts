@@ -1,3 +1,7 @@
+import {
+  translateCasteOption,
+  translateReligionOption,
+} from '../data/religionsAndCastes';
 import { Language } from '../types/matrimony';
 
 export interface Copy {
@@ -245,6 +249,45 @@ export interface Copy {
   regAgeLabel: string;
   regEducationLabel: string;
   regPhoneOrEmailNote: string;
+  createProfileBtn: string;
+  editMyProfileBtn: string;
+  createProfileTitle: string;
+  editProfileTitle: string;
+  createProfileSubtitle: string;
+  photoUploadLabel: string;
+  photoUploadSelectBtn: string;
+  photoUploadChangeBtn: string;
+  photoUploadRemoveBtn: string;
+  photoUploadHint: string;
+  photoPublicToggleLabel: string;
+  photoUploadErrorType: string;
+  photoUploadErrorSize: string;
+  companyLabel: string;
+  annualIncomeLakhLabel: string;
+  heightCmLabel: string;
+  bioLabel: string;
+  bioPlaceholder: string;
+  partnerExpPlaceholder: string;
+  saveMyProfileBtn: string;
+  myProfileSavedToast: string;
+  myProfileUpdatedToast: string;
+  downloadBiodataPdfBtn: string;
+  downloadingPdfBtn: string;
+  biodataPdfTitle: string;
+  biodataPdfSavedToast: string;
+  mhLocationSection: string;
+  districtLabel: string;
+  talukaLabel: string;
+  villageLabel: string;
+  selectDistrictPlaceholder: string;
+  selectTalukaPlaceholder: string;
+  selectTalukaDisabledPlaceholder: string;
+  selectVillagePlaceholder: string;
+  selectVillageDisabledPlaceholder: string;
+  otherVillageOption: string;
+  customVillagePlaceholder: string;
+  otherCasteOption: string;
+  customCastePlaceholder: string;
 }
 
 export const COPY: Record<Language, Copy> = {
@@ -269,7 +312,7 @@ export const COPY: Record<Language, Copy> = {
     heightRange: 'उंची',
     cityLabel: 'ठिकाण / शहर',
     religionLabel: 'धर्म',
-    communityLabel: 'समाज',
+    communityLabel: 'जात / समाज',
     motherTongueLabel: 'मातृभाषा',
     educationLabel: 'शिक्षण',
     occupationLabel: 'व्यवसाय / कार्यक्षेत्र',
@@ -516,6 +559,46 @@ export const COPY: Record<Language, Copy> = {
     regAgeLabel: 'वय',
     regEducationLabel: 'शिक्षण (उदा. B.E., MBA)',
     regPhoneOrEmailNote: 'तुमची प्रोफाइल व पसंती यादी सुरक्षितपणे जतन केली जाते.',
+    createProfileBtn: '+ प्रोफाइल तयार करा',
+    editMyProfileBtn: 'माझी प्रोफाइल संपादित करा',
+    createProfileTitle: 'तुमची स्वतःची विवाह प्रोफाइल तयार करा',
+    editProfileTitle: 'तुमची प्रोफाइल व फोटो अद्ययावत करा',
+    createProfileSubtitle:
+      'तुमचा फोटो अपलोड करा आणि वैयक्तिक, शैक्षणिक, व्यवसाय व कौटुंबिक माहिती भरा — तुमची प्रोफाइल लगेच यादीत दिसेल.',
+    photoUploadLabel: 'प्रोफाइल फोटो अपलोड करा',
+    photoUploadSelectBtn: 'फोटो निवडा (Upload Photo)',
+    photoUploadChangeBtn: 'फोटो बदला',
+    photoUploadRemoveBtn: 'फोटो काढा',
+    photoUploadHint: 'JPG, PNG किंवा WebP फोटो (थेट डिव्हाइसवरून निवडा)',
+    photoPublicToggleLabel: 'प्रोफाइल कार्डवर माझा फोटो सर्वांना दाखवा',
+    photoUploadErrorType: 'कृपया फक्त इमेज फाईल (JPG, PNG, WebP) निवडा.',
+    photoUploadErrorSize: 'फोटोची साईझ १२ MB पेक्षा कमी असावी.',
+    companyLabel: 'कंपनी / संस्था',
+    annualIncomeLakhLabel: 'वार्षिक उत्पन्न (लाख ₹ मध्ये)',
+    heightCmLabel: 'उंची',
+    bioLabel: 'स्वतःबद्दल माहिती (About Me)',
+    bioPlaceholder: 'उदा. तुमचा स्वभाव, शिक्षण, काम आणि कुटुंबाबाबत थोडक्यात माहिती लिहा...',
+    partnerExpPlaceholder: 'उदा. सुशिक्षित, समजूतदार व कुटुंबवत्सल जोडीदाराची अपेक्षा...',
+    saveMyProfileBtn: 'प्रोफाइल व फोटो जतन करा',
+    myProfileSavedToast: 'तुमची प्रोफाइल फोटोसह यादीत जोडली गेली आहे!',
+    myProfileUpdatedToast: 'तुमची प्रोफाइल माहिती अद्ययावत झाली आहे.',
+    downloadBiodataPdfBtn: 'बायोडाटा PDF जतन करा',
+    downloadingPdfBtn: 'PDF तयार होत आहे...',
+    biodataPdfTitle: 'विवाह बायोडाटा',
+    biodataPdfSavedToast: 'तुमचा बायोडाटा PDF स्वरूपात सेव्ह झाला आहे!',
+    mhLocationSection: 'महाराष्ट्र पत्ता (जिल्हा → तालुका → गाव)',
+    districtLabel: '१. जिल्हा',
+    talukaLabel: '२. तालुका',
+    villageLabel: '३. गाव / शहर',
+    selectDistrictPlaceholder: '-- जिल्हा निवडा --',
+    selectTalukaPlaceholder: '-- तालुका निवडा --',
+    selectTalukaDisabledPlaceholder: 'अगोदर जिल्हा निवडा',
+    selectVillagePlaceholder: '-- गाव निवडा --',
+    selectVillageDisabledPlaceholder: 'अगोदर तालुका निवडा',
+    otherVillageOption: 'इतर गाव (नाव टाइप करा)',
+    customVillagePlaceholder: 'तुमच्या गावाचे नाव लिहा...',
+    otherCasteOption: 'इतर जात (नाव टाइप करा)',
+    customCastePlaceholder: 'तुमची जात / समाज लिहा...',
   },
   en: {
     brand: 'Saptapadi',
@@ -529,8 +612,8 @@ export const COPY: Record<Language, Copy> = {
       'Refine verified profiles by age range, location, education, occupation, and religion with transparent compatibility matching.',
     searchPlaceholder: 'Search by name, city, occupation, religion, degree, or ID...',
     all: 'All',
-    bride: 'Bride',
-    groom: 'Groom',
+    bride: 'Female',
+    groom: 'Male',
     filtersTitle: 'Search Filters',
     resetFilters: 'Reset',
     lookingFor: 'Looking For',
@@ -538,7 +621,7 @@ export const COPY: Record<Language, Copy> = {
     heightRange: 'Height',
     cityLabel: 'Location / City',
     religionLabel: 'Religion',
-    communityLabel: 'Community',
+    communityLabel: 'Caste / Community',
     motherTongueLabel: 'Mother Tongue',
     educationLabel: 'Education',
     occupationLabel: 'Occupation',
@@ -761,7 +844,7 @@ export const COPY: Record<Language, Copy> = {
     landingNavBrowse: 'Browse Profiles',
     landingNavRegisterFree: 'Register Free',
     quickSearchTitle: 'Quick Partner Search',
-    quickSearchLookingFor: "I'm looking for a",
+    quickSearchLookingFor: 'Looking for',
     quickSearchAgeFrom: 'Age from',
     quickSearchAgeTo: 'to',
     quickSearchCta: "Let's Begin",
@@ -785,18 +868,51 @@ export const COPY: Record<Language, Copy> = {
     regAgeLabel: 'Age',
     regEducationLabel: 'Degree (e.g. B.E., MBA)',
     regPhoneOrEmailNote: 'Your profile, shortlist, and preferences are saved securely in your browser.',
+    createProfileBtn: '+ Create Profile',
+    editMyProfileBtn: 'Edit My Profile',
+    createProfileTitle: 'Create Your Own Matrimonial Profile',
+    editProfileTitle: 'Update Your Profile & Photo',
+    createProfileSubtitle:
+      'Upload your photo and fill in your personal, education, career, and family details — your profile appears in the directory immediately.',
+    photoUploadLabel: 'Upload Profile Photo',
+    photoUploadSelectBtn: 'Upload Photo',
+    photoUploadChangeBtn: 'Change Photo',
+    photoUploadRemoveBtn: 'Remove',
+    photoUploadHint: 'JPG, PNG, or WebP from your device',
+    photoPublicToggleLabel: 'Show my photo on the profile card',
+    photoUploadErrorType: 'Please select a valid image file (JPG, PNG, WebP).',
+    photoUploadErrorSize: 'Please choose an image smaller than 12 MB.',
+    companyLabel: 'Company / Organization',
+    annualIncomeLakhLabel: 'Annual Income (₹ LPA)',
+    heightCmLabel: 'Height',
+    bioLabel: 'About Me',
+    bioPlaceholder: 'Share a short introduction about your background, work, and values...',
+    partnerExpPlaceholder: 'Describe what you are looking for in a life partner...',
+    saveMyProfileBtn: 'Save Profile & Photo',
+    myProfileSavedToast: 'Your profile & photo have been added to Saptapadi!',
+    myProfileUpdatedToast: 'Your profile details have been updated.',
+    downloadBiodataPdfBtn: 'Save Biodata PDF',
+    downloadingPdfBtn: 'Generating PDF...',
+    biodataPdfTitle: 'Matrimonial Biodata',
+    biodataPdfSavedToast: 'Biodata PDF downloaded successfully!',
+    mhLocationSection: 'Maharashtra Address (District → Taluka → Village)',
+    districtLabel: '1. District',
+    talukaLabel: '2. Taluka',
+    villageLabel: '3. Village / Town',
+    selectDistrictPlaceholder: '-- Select District --',
+    selectTalukaPlaceholder: '-- Select Taluka --',
+    selectTalukaDisabledPlaceholder: 'Select district first',
+    selectVillagePlaceholder: '-- Select Village --',
+    selectVillageDisabledPlaceholder: 'Select taluka first',
+    otherVillageOption: 'Other Village (Type Name)',
+    customVillagePlaceholder: 'Enter your village name...',
+    otherCasteOption: 'Other Caste (Type Name)',
+    customCastePlaceholder: 'Enter your caste / community...',
   },
 };
 
 export function translateReligion(value: string, lang: Language): string {
-  if (lang === 'en') return value;
-  const map: Record<string, string> = {
-    Hindu: 'हिंदू',
-    Jain: 'जैन',
-    Buddhist: 'बौद्ध',
-    Sikh: 'शीख',
-  };
-  return map[value] ?? value;
+  return translateReligionOption(value, lang);
 }
 
 export function translateOccupation(value: string, lang: Language): string {
@@ -812,19 +928,7 @@ export function translateOccupation(value: string, lang: Language): string {
 }
 
 export function translateCommunity(value: string, lang: Language): string {
-  if (lang === 'en') return value;
-  const map: Record<string, string> = {
-    Maratha: 'मराठा',
-    Brahmin: 'ब्राह्मण',
-    CKP: 'सीकेपी',
-    Kunbi: 'कुणबी',
-    Mali: 'माळी',
-    Lingayat: 'लिंगायत',
-    Jain: 'जैन',
-    Navayana: 'नवयान',
-    Khatri: 'खत्री',
-  };
-  return map[value] ?? value;
+  return translateCasteOption(value, lang);
 }
 
 export function translateCity(value: string, lang: Language): string {

@@ -4,17 +4,20 @@ import {
   ArrowLeft,
   Bookmark,
   Database,
+  FileDown,
   RotateCcw,
   Scale,
   Search,
   ShieldCheck,
   SlidersHorizontal,
+  UserPlus,
   X,
 } from 'lucide-react';
 import { PROFILE_PHOTOS } from './data/profilePhotos';
 import { AdminPanel } from './components/AdminPanel';
 import { AuthGate, type AuthUser } from './components/AuthGate';
 import { CompareModal } from './components/CompareModal';
+import { CreateProfileModal } from './components/CreateProfileModal';
 import { FilterSidebar } from './components/FilterSidebar';
 import { InterestsView } from './components/InterestsView';
 import { LandingPage } from './components/LandingPage';
@@ -66,11 +69,18 @@ import {
   filterAndSortProfiles,
   getTopMatches,
 } from './utils/matchmaking';
+import { downloadProfileBiodataPdf } from './utils/biodataPdf';
+import {
+  translateDistrict,
+  translateTaluka,
+  translateVillage,
+} from './data/maharashtraLocations';
 
 const STORAGE_KEYS = {
   lang: 'saptapadi_lang_v1',
   guestWorkspace: 'saptapadi_guest_workspace_v1',
   customProfiles: 'saptapadi_custom_profiles_v1',
+  ownProfileId: 'saptapadi_own_profile_id_v1',
 };
 
 interface GuestWorkspaceStorage {
@@ -205,6 +215,10 @@ export default function App() {
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [adminViewOpen, setAdminViewOpen] = useState(false);
   const [userDbModalOpen, setUserDbModalOpen] = useState(false);
+  const [createProfileOpen, setCreateProfileOpen] = useState(false);
+  const [ownProfileId, setOwnProfileId] = useState<string | null>(() =>
+    readJsonStorage<string | null>(STORAGE_KEYS.ownProfileId, null)
+  );
 
   useEffect(() => {
     try {
@@ -579,6 +593,9 @@ export default function App() {
     if (filters.minIncomeLakh > 0) count++;
     if (filters.verifiedOnly) count++;
     if (filters.withPhotoOnly) count++;
+    if (filters.district) count++;
+    if (filters.taluka) count++;
+    if (filters.village) count++;
     count +=
       filters.cities.length +
       filters.religions.length +
@@ -805,7 +822,16 @@ export default function App() {
     userBundle?: DbUserBundle
   ) => {
     workspaceHydratedRef.current = false;
-    setCustomProfiles(readJsonStorage<Profile[]>(STORAGE_KEYS.customProfiles, []));
+    const loadedCustom = readJsonStorage<Profile[]>(STORAGE_KEYS.customProfiles, []);
+    setCustomProfiles(loadedCustom);
+    if (loadedCustom.some((p) => p.id === user.uid)) {
+      setOwnProfileId(user.uid);
+      try {
+        localStorage.setItem(STORAGE_KEYS.ownProfileId, JSON.stringify(user.uid));
+      } catch {
+        // ignore storage errors
+      }
+    }
     setAuthSession({ token, user });
     setShowAuthScreen(false);
     setInWorkspace(true);
@@ -829,6 +855,56 @@ export default function App() {
       setFilters(DEFAULT_FILTERS);
     }
   };
+
+  const ownProfile = useMemo(() => {
+    if (ownProfileId) {
+      const found = customProfiles.find((p) => p.id === ownProfileId);
+      if (found) return found;
+    }
+    if (authSession) {
+      const byUid = customProfiles.find((p) => p.id === authSession.user.uid);
+      if (byUid) return byUid;
+    }
+    return customProfiles[0] ?? null;
+  }, [customProfiles, ownProfileId, authSession]);
+
+  const handleSaveCustomProfile = (profile: Profile) => {
+    const isEditing = customProfiles.some((p) => p.id === profile.id);
+    const nextProfiles = [profile, ...customProfiles.filter((p) => p.id !== profile.id)];
+    setCustomProfiles(nextProfiles);
+    setOwnProfileId(profile.id);
+    try {
+      localStorage.setItem(STORAGE_KEYS.customProfiles, JSON.stringify(nextProfiles));
+      localStorage.setItem(STORAGE_KEYS.ownProfileId, JSON.stringify(profile.id));
+    } catch {
+      // ignore storage errors
+    }
+    if (filters.lookingFor !== 'all' && filters.lookingFor !== profile.gender) {
+      setFilters((prev) => ({ ...prev, lookingFor: 'all' }));
+    }
+    setCreateProfileOpen(false);
+    setAdminViewOpen(false);
+    setInWorkspace(true);
+    setActiveTab('discover');
+    pushToast({
+      kind: 'action_info',
+      title: isEditing ? copy.myProfileUpdatedToast : copy.myProfileSavedToast,
+      subtitle: lang === 'mr' ? profile.nameMr : profile.name,
+      actionLabel: copy.viewBiodata,
+      onAction: () => setSelectedProfile(profile),
+    });
+  };
+
+  const handleBiodataDownloadedToast = useCallback(
+    (profileName?: string) => {
+      pushToast({
+        kind: 'action_info',
+        title: copy.biodataPdfSavedToast,
+        subtitle: profileName ?? copy.brand,
+      });
+    },
+    [copy.biodataPdfSavedToast, copy.brand, pushToast]
+  );
 
   const handleLogOut = () => {
     workspaceHydratedRef.current = false;
@@ -905,6 +981,33 @@ export default function App() {
             ageMin: DEFAULT_FILTERS.ageMin,
             ageMax: DEFAULT_FILTERS.ageMax,
           })),
+      });
+    }
+    if (filters.district) {
+      chips.push({
+        key: 'mh-district',
+        label: translateDistrict(filters.district, lang),
+        onClear: () =>
+          setFilters((f) => ({ ...f, district: '', taluka: '', village: '' })),
+      });
+    }
+    if (filters.taluka && filters.district) {
+      chips.push({
+        key: 'mh-taluka',
+        label: translateTaluka(filters.district, filters.taluka, lang),
+        onClear: () => setFilters((f) => ({ ...f, taluka: '', village: '' })),
+      });
+    }
+    if (filters.village && filters.district && filters.taluka) {
+      chips.push({
+        key: 'mh-village',
+        label: translateVillage(
+          filters.district,
+          filters.taluka,
+          filters.village,
+          lang
+        ),
+        onClear: () => setFilters((f) => ({ ...f, village: '' })),
       });
     }
     filters.cities.forEach((city) =>
@@ -1038,27 +1141,47 @@ export default function App() {
 
   if (!inWorkspace && !authSession) {
     return (
-      <LandingPage
-        lang={lang}
-        copy={copy}
-        onChangeLang={setLang}
-        onOpenAuth={(mode) => {
-          setAuthInitialMode(mode);
-          setShowAuthScreen(true);
-        }}
-        onExploreProfiles={(initialFilters, openProfile) => {
-          if (initialFilters) {
-            setFilters({ ...DEFAULT_FILTERS, ...initialFilters });
-          }
-          if (openProfile) {
-            setSelectedProfile(openProfile);
-          }
-          setActiveTab('discover');
-          setShowAuthScreen(false);
-          setInWorkspace(true);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
-      />
+      <>
+        <LandingPage
+          lang={lang}
+          copy={copy}
+          customProfiles={customProfiles}
+          hasOwnProfile={Boolean(ownProfile)}
+          onChangeLang={setLang}
+          onOpenAuth={(mode) => {
+            setAuthInitialMode(mode);
+            setShowAuthScreen(true);
+          }}
+          onOpenCreateProfile={() => setCreateProfileOpen(true)}
+          onExploreProfiles={(initialFilters, openProfile) => {
+            if (initialFilters) {
+              setFilters({ ...DEFAULT_FILTERS, ...initialFilters });
+            }
+            if (openProfile) {
+              setSelectedProfile(openProfile);
+            }
+            setActiveTab('discover');
+            setShowAuthScreen(false);
+            setInWorkspace(true);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+        />
+        {createProfileOpen && (
+          <CreateProfileModal
+            lang={lang}
+            copy={copy}
+            existingProfile={ownProfile}
+            defaultName=""
+            onSaveProfile={handleSaveCustomProfile}
+            onBiodataDownloaded={() =>
+              handleBiodataDownloadedToast(
+                ownProfile ? (lang === 'mr' ? ownProfile.nameMr : ownProfile.name) : undefined
+              )
+            }
+            onClose={() => setCreateProfileOpen(false)}
+          />
+        )}
+      </>
     );
   }
 
@@ -1168,6 +1291,34 @@ export default function App() {
                       {copy.registerFreeCta}
                     </button>
                   </>
+                )}
+
+                <span aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  onClick={() => setCreateProfileOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#9F1239] hover:bg-[#881337] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <UserPlus className="w-3.5 h-3.5" />
+                  <span>{ownProfile ? copy.editMyProfileBtn : copy.createProfileBtn}</span>
+                </button>
+                {ownProfile && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void downloadProfileBiodataPdf(ownProfile, lang, {
+                        includeProtectedPhoto: true,
+                      }).then(() =>
+                        handleBiodataDownloadedToast(
+                          lang === 'mr' ? ownProfile.nameMr : ownProfile.name
+                        )
+                      );
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#9F1239] bg-white border border-[#FECDD3] hover:border-[#9F1239] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <FileDown className="w-3.5 h-3.5" />
+                    <span>{copy.downloadBiodataPdfBtn}</span>
+                  </button>
                 )}
               </div>
 
@@ -1575,6 +1726,14 @@ export default function App() {
           isInterestSent={sentSet.has(effectiveSelectedProfile.id)}
           isPhotoRequested={photoReqSet.has(effectiveSelectedProfile.id)}
           isCompared={compareSet.has(effectiveSelectedProfile.id)}
+          isOwnProfile={effectiveSelectedProfile.id === ownProfile?.id}
+          onBiodataDownloaded={() =>
+            handleBiodataDownloadedToast(
+              lang === 'mr'
+                ? effectiveSelectedProfile.nameMr
+                : effectiveSelectedProfile.name
+            )
+          }
           onClose={() => setSelectedProfile(null)}
           onToggleShortlist={handleToggleShortlist}
           onSendInterest={handleSendInterest}
@@ -1620,6 +1779,22 @@ export default function App() {
           onSendInterest={(p) => handleSendInterest(p)}
           onOpenProfile={setSelectedProfile}
           onClose={() => setCompareOpen(false)}
+        />
+      )}
+
+      {createProfileOpen && (
+        <CreateProfileModal
+          lang={lang}
+          copy={copy}
+          existingProfile={ownProfile}
+          defaultName={authSession?.user.name ?? ''}
+          onSaveProfile={handleSaveCustomProfile}
+          onBiodataDownloaded={() =>
+            handleBiodataDownloadedToast(
+              ownProfile ? (lang === 'mr' ? ownProfile.nameMr : ownProfile.name) : undefined
+            )
+          }
+          onClose={() => setCreateProfileOpen(false)}
         />
       )}
 

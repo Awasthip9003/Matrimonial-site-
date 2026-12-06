@@ -84,7 +84,7 @@ export const ProfileCard: React.FC<ProfileCardProps> = ({
         )}
 
         <div className="w-full h-full bg-[#F3EFE8] rounded-t-xl overflow-hidden">
-          {profile.photoUrl && !imgError ? (
+          {profile.photoUrl && !profile.photoProtected && !imgError ? (
             <img
               src={profile.photoUrl}
               alt={displayName}
